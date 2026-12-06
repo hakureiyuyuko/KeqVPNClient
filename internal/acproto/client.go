@@ -200,6 +200,10 @@ func Connect(ctx context.Context, cfg Config) (*Session, error) {
 	state := tlsConn.ConnectionState()
 	cfg.logf("TLS 已建立：%s（%s）", tlsVersionName(state.Version), state.CipherSuite)
 
+	// Login and CONNECT must not hang forever on a silent gateway.
+	_ = tlsConn.SetDeadline(time.Now().Add(60 * time.Second))
+	defer func() { _ = tlsConn.SetDeadline(time.Time{}) }()
+
 	br := bufio.NewReaderSize(tlsConn, 64*1024)
 	cookies := map[string]string{}
 	if _, err := login(ctx, tlsConn, br, &cfg, cookies); err != nil {

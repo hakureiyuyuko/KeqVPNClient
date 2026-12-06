@@ -83,12 +83,13 @@ type status struct {
 }
 
 var (
-	mu       sync.Mutex
-	engine   *vpn.Engine
-	info     acproto.Info
-	lastErr  string
-	attached bool
-	logBuf   logRing
+	mu        sync.Mutex
+	engine    *vpn.Engine
+	info      acproto.Info
+	lastErr   string
+	attached  bool
+	runCancel context.CancelFunc
+	logBuf    logRing
 )
 
 func init() {
@@ -116,6 +117,12 @@ func Connect(cfgJSON string) (string, error) {
 		mtu = 1400
 	}
 	logf("正在连接 %s …", c.Server)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	mu.Lock()
+	runCancel = cancel
+	mu.Unlock()
+	defer cancel()
+
 	e := vpn.New(acproto.Config{
 		Server:   c.Server,
 		Username: c.Username,
@@ -135,11 +142,12 @@ func Connect(cfgJSON string) (string, error) {
 			logf("连接中断: %v", err)
 		}
 	})
-	inf, err := e.Connect(context.Background())
+	inf, err := e.Connect(ctx)
 	if err != nil {
 		e.Close()
 		mu.Lock()
 		lastErr = err.Error()
+		runCancel = nil
 		mu.Unlock()
 		return "", err
 	}
@@ -197,7 +205,12 @@ func Disconnect() {
 	e := engine
 	engine = nil
 	attached = false
+	cancel := runCancel
+	runCancel = nil
 	mu.Unlock()
+	if cancel != nil {
+		cancel()
+	}
 	if e != nil {
 		e.Close()
 		logf("已断开")

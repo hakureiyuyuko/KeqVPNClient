@@ -65,7 +65,10 @@ class KeqVpnService : VpnService() {
         worker = Thread {
             try {
                 val infoJson = Mobile.connect(cfgJson)
-                if (!running) return@Thread
+                if (!running) {
+                    Mobile.disconnect()
+                    return@Thread
+                }
                 val info = JSONObject(infoJson)
                 val builder = Builder()
                 builder.setSession("KeqVPN")
