@@ -31,7 +31,7 @@
 | 分应用代理 / 分流 | 暂未实现 |
 | 客户端证书认证 | 暂未实现（仅用户名+密码） |
 
-> **注意**：Android 端把自身应用排除在 VPN 之外（`addDisallowedApplication`），避免控制连接被路由回隧道；其它应用正常走 VPN。Windows 端通过为服务器 IP 添加 /32 路由保持控制连接。两者都不提供“断网保护/kill switch”。
+> **注意**：Android 端同时把自身应用排除在 VPN 之外（`addDisallowedApplication`）并对每个 socket 调用 `VpnService.protect(fd)`，避免控制连接被路由回隧道；其它应用正常走 VPN。Windows 端通过为服务器 IP 添加 /32 路由保持控制连接。两者都不提供“断网保护/kill switch”。
 
 ## 使用
 
@@ -46,7 +46,7 @@
 
 ### Android
 
-1. 安装 CI 产出的 `app-debug.apk`（或自行构建）。
+1. 安装 CI 产出的 `app-debug.apk`（debug 签名，仅用于测试/自用；自行构建可改用正式签名）。
 2. 填写服务器、用户名、密码，点击「连接」，首次会弹出系统 VPN 授权。
 3. 连接状态与日志显示在应用内，通知栏常驻。
 
