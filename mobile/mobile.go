@@ -14,12 +14,50 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"syscall"
 	"time"
 
 	"github.com/hakureiyuyuko/keqvpnclient/internal/acproto"
 	"github.com/hakureiyuyuko/keqvpnclient/internal/vpn"
 	"golang.org/x/sys/unix"
 )
+
+// Protector is implemented by the Android app; it forwards to
+// VpnService.protect(fd) so every engine socket bypasses the tunnel.
+type Protector interface {
+	Protect(fd int32) bool
+}
+
+var (
+	protectorMu sync.RWMutex
+	protector   Protector
+)
+
+// SetProtector installs (or clears, with nil) the socket protector.
+func SetProtector(p Protector) {
+	protectorMu.Lock()
+	protector = p
+	protectorMu.Unlock()
+}
+
+func protectControl(_, _ string, c syscall.RawConn) error {
+	var failed bool
+	err := c.Control(func(fd uintptr) {
+		protectorMu.RLock()
+		p := protector
+		protectorMu.RUnlock()
+		if p != nil && !p.Protect(int32(fd)) {
+			failed = true
+		}
+	})
+	if err != nil {
+		return err
+	}
+	if failed {
+		return fmt.Errorf("VpnService.protect(fd) 失败")
+	}
+	return nil
+}
 
 // Config is passed from Kotlin as JSON.
 type Config struct {
@@ -86,6 +124,7 @@ func Connect(cfgJSON string) (string, error) {
 		Mobile:   true,
 		MTU:      mtu,
 		BaseMTU:  1500,
+		Control:  protectControl,
 		Logf:     logf,
 	})
 	e.SetStateFunc(func(state string, err error) {

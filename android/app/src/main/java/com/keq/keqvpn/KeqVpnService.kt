@@ -60,6 +60,7 @@ class KeqVpnService : VpnService() {
     private fun startTunnel(cfgJson: String) {
         if (running) return
         running = true
+        Mobile.setProtector(SocketProtector(this))
         startInForeground("正在连接…")
         worker = Thread {
             try {
@@ -130,6 +131,7 @@ class KeqVpnService : VpnService() {
         poller = null
         try {
             Mobile.disconnect()
+            Mobile.setProtector(null)
         } catch (_: Throwable) {
         }
         if (wasRunning) {
@@ -167,6 +169,10 @@ class KeqVpnService : VpnService() {
             getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, buildNotification(text))
         } catch (_: Throwable) {
         }
+    }
+
+    private class SocketProtector(private val service: VpnService) : mobile.Protector {
+        override fun protect(fd: Int): Boolean = service.protect(fd)
     }
 
     private fun buildNotification(text: String): Notification {
