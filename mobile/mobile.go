@@ -132,15 +132,15 @@ func infoJSON(inf acproto.Info) string {
 
 // Attach hands the VpnService TUN fd to the engine. Ownership of fd passes to
 // Go: the caller must detach it from ParcelFileDescriptor first.
-func Attach(fd int) error {
+func Attach(fd int32) error {
 	mu.Lock()
 	e := engine
 	mu.Unlock()
 	if e == nil {
-		_ = unix.Close(fd)
+		_ = unix.Close(int(fd))
 		return fmt.Errorf("尚未连接")
 	}
-	link := newFDLink(fd)
+	link := newFDLink(int(fd))
 	if err := e.Attach(link); err != nil {
 		_ = link.Close()
 		return err
