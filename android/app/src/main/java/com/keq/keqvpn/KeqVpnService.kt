@@ -94,8 +94,13 @@ class KeqVpnService : VpnService() {
                 updateNotification("已连接 " + info.getString("address"))
                 startPolling()
             } catch (t: Throwable) {
+                val msg = t.message ?: t.javaClass.simpleName
+                try {
+                    Mobile.setLastError(msg)
+                } catch (_: Throwable) {
+                }
                 if (running) {
-                    stopTunnel("连接失败：" + (t.message ?: t.javaClass.simpleName))
+                    stopTunnel("连接失败：$msg")
                 } else {
                     try { Mobile.disconnect() } catch (_: Throwable) {}
                 }

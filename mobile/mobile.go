@@ -87,6 +87,7 @@ var (
 	engine    *vpn.Engine
 	info      acproto.Info
 	lastErr   string
+	state     = "idle"
 	attached  bool
 	runCancel context.CancelFunc
 	logBuf    logRing
@@ -117,6 +118,10 @@ func Connect(cfgJSON string) (string, error) {
 		mtu = 1400
 	}
 	logf("正在连接 %s …", c.Server)
+	mu.Lock()
+	state = "connecting"
+	lastErr = ""
+	mu.Unlock()
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	mu.Lock()
 	runCancel = cancel
@@ -147,6 +152,7 @@ func Connect(cfgJSON string) (string, error) {
 		e.Close()
 		mu.Lock()
 		lastErr = err.Error()
+		state = "error"
 		runCancel = nil
 		mu.Unlock()
 		return "", err
@@ -154,7 +160,7 @@ func Connect(cfgJSON string) (string, error) {
 	mu.Lock()
 	engine = e
 	info = inf
-	lastErr = ""
+	state = "connected"
 	attached = false
 	mu.Unlock()
 	logf("已登录，分配地址 %s/%d", inf.Address, inf.Prefix)
@@ -205,6 +211,7 @@ func Disconnect() {
 	e := engine
 	engine = nil
 	attached = false
+	state = "idle"
 	cancel := runCancel
 	runCancel = nil
 	mu.Unlock()
@@ -242,6 +249,10 @@ func StatusJSON() string {
 		}
 		rx, tx := e.Stats()
 		st.Rx, st.Tx = rx, tx
+	} else {
+		mu.Lock()
+		st.State = state
+		mu.Unlock()
 	}
 	b, _ := json.Marshal(st)
 	return string(b)
@@ -250,6 +261,16 @@ func StatusJSON() string {
 // Logs returns recent engine messages (oldest first).
 func Logs() string {
 	return strings.Join(logBuf.snapshot(), "\n")
+}
+
+// SetLastError lets the service report an error that happened above the Go
+// layer (for example Builder.establish failing).
+func SetLastError(msg string) {
+	mu.Lock()
+	lastErr = msg
+	state = "error"
+	mu.Unlock()
+	logf("%s", msg)
 }
 
 // Version is shown in the Android UI.
