@@ -113,7 +113,7 @@ class KeqVpnService : VpnService() {
                 } catch (_: Throwable) {
                 }
                 try {
-                    Thread.sleep(2000)
+                    Thread.sleep(2000L)
                 } catch (_: InterruptedException) {
                     return@Thread
                 }
