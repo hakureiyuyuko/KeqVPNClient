@@ -1,0 +1,12 @@
+# build output
+/dist/
+cmd/keqvpn-win/wintun_amd64.dll
+cmd/keqvpn-win/app.ico
+cmd/keqvpn-win/rsrc_windows_amd64.syso
+android/app/libs/keqvpn.aar
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.apk
+*.aab

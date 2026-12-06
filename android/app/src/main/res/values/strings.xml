@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">KeqVPN</string>
+    <string name="subtitle">AnyConnect / ocserv-go 客户端</string>
+    <string name="label_server">服务器</string>
+    <string name="hint_server">vpn.example.com:443</string>
+    <string name="label_username">用户名</string>
+    <string name="label_password">密码</string>
+    <string name="remember">记住密码（仅保存在本机应用私有目录）</string>
+    <string name="insecure">允许自签证书（跳过证书链校验）</string>
+    <string name="connect">连接</string>
+    <string name="disconnect">断开</string>
+    <string name="connecting">连接中…</string>
+    <string name="not_connected">未连接</string>
+    <string name="log_title">日志</string>
+    <string name="footer">连接后所有 IPv4 流量经 VPN 转发（IPv6 暂不接管）。需要系统 VPN 授权。</string>
+    <string name="vpn_channel">KeqVPN 连接状态</string>
+</resources>
