@@ -274,7 +274,7 @@ func SetLastError(msg string) {
 }
 
 // Version is shown in the Android UI.
-func Version() string { return "0.1.0" }
+func Version() string { return "0.1.2" }
 
 // fdLink implements vpn.Link over an Android TUN fd using poll(2).
 type fdLink struct {
